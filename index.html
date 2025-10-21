@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sayanggg Astrid AI 💖</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent: #ff69b4;
+    --accent-600: #ff1493;
+    --bg: #fff0f5;
+    --card: #fff5fb;
+    --text: #4a044e;
+    --muted: #9b2a7a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+    background: linear-gradient(180deg,#fff4fb 0%,var(--bg) 60%);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    overflow:hidden;
+  }
+
+  /* ---------- Loading Screen ---------- */
+  #loading-screen{
+    position:fixed; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background: linear-gradient(180deg, rgba(255,240,245,1), rgba(255,230,245,0.96));
+    z-index:1400;
+  }
+  .logo-typing{
+    font-weight:800;
+    font-size:26px;
+    color:var(--accent-600);
+    border-right:3px solid var(--accent);
+    white-space:nowrap;
+    overflow:hidden;
+    width:0;
+    animation:typing 2.6s steps(28,end) forwards, blink .9s step-end infinite;
+    text-shadow:0 6px 30px rgba(255,105,180,0.08);
+  }
+  @keyframes typing{ to{ width:22ch; } }
+  @keyframes blink{ 50%{ border-color:transparent } }
+
+  .loading-dots{ margin-top:14px; font-weight:700; color:var(--muted); font-size:16px; height:22px; }
+
+  /* ---------- PIN modal (blocking) ---------- */
+  #pin-modal{
+    position:fixed; inset:0;
+    display:none;
+    align-items:center; justify-content:center;
+    background: rgba(255,182,193,0.92);
+    z-index:1350;
+  }
+  .pin-card{
+    width:360px; max-width:92%;
+    background:linear-gradient(180deg,#fff6fb,#fff1f7);
+    border-radius:16px; padding:22px;
+    box-shadow:0 12px 40px rgba(255,105,180,0.12);
+    border:2px solid rgba(255,105,180,0.12);
+    text-align:center;
+  }
+  .pin-card h2{ margin:0 0 8px; color:var(--accent-600) }
+  .pin-card p{ margin:0 0 14px; color:var(--muted) }
+  .pin-input{
+    font-size:22px; letter-spacing:14px; width:180px; padding:12px;
+    border-radius:12px; border:2px solid var(--accent); background:#fff0f5; color:var(--accent-600);
+    text-align:center;
+  }
+  .btn{ padding:10px 14px; border-radius:10px; border:none; background:var(--accent); color:white; cursor:pointer; font-weight:700 }
+  .error-msg{ color:#b91c1c; margin-top:10px; font-weight:700 }
+
+  /* ---------- App layout ---------- */
+  #app{ position:relative; height:100vh; display:flex; flex-direction:column; }
+
+  header.appbar{
+    display:flex; align-items:center; gap:12px; padding:12px 16px; background:transparent;
+  }
+  .hamburger{ width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; background:linear-gradient(180deg,#fff7fb,#fff1f7); border:2px solid rgba(255,105,180,0.08) }
+  .title{ font-weight:800; font-size:18px; color:var(--accent-600) }
+  .subtitle{ font-size:13px; color:var(--muted) }
+
+  /* container split */
+  .container{
+    display:grid; grid-template-columns: 320px 1fr; gap:18px; padding:12px; height: calc(100vh - 72px);
+  }
+
+  /* left column (conversations list + controls) */
+  .left{
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .card{
+    background:linear-gradient(180deg,#fff9fc,#fff4fb);
+    padding:12px; border-radius:12px; box-shadow:0 8px 22px rgba(255,105,180,0.04);
+    border:1px solid rgba(255,105,180,0.04);
+  }
+
+  .tabs{ display:flex; gap:8px; }
+  .tab{
+    flex:1; padding:8px; border-radius:10px; text-align:center; cursor:pointer; font-weight:700;
+    background:transparent; border:2px solid transparent;
+  }
+  .tab.active{ background:linear-gradient(90deg,var(--accent-600),var(--accent)); color:#fff; box-shadow:0 8px 20px rgba(255,105,180,0.12) }
+
+  .conv-list{ max-height:calc(100vh - 220px); overflow:auto; display:flex; flex-direction:column; gap:8px; padding-right:6px; margin-top:8px }
+  .conv-item{
+    padding:10px; border-radius:10px; background:linear-gradient(180deg,#fffafb,#fff1f8);
+    border:1px solid rgba(255,105,180,0.04); cursor:pointer; display:flex; justify-content:space-between; align-items:flex-start;
+  }
+  .conv-item .meta{ font-size:12px; color:var(--muted); margin-top:6px }
+  .conv-title{ font-weight:700; color:var(--accent-600) }
+  .conv-actions{ display:flex; gap:8px }
+
+  .empty-note{ color:var(--muted); font-size:14px; padding:18px; text-align:center }
+
+  /* right chat area */
+  .chat-area{ display:flex; flex-direction:column; gap:12px; height:100% }
+  .chat-window{
+    flex:1; overflow:auto; padding:16px; border-radius:12px; background: linear-gradient(180deg,#fff8fb,#fff4fb);
+    border:1px solid rgba(255,105,180,0.03);
+  }
+  .msg{ max-width:76%; padding:12px 14px; border-radius:12px; margin-bottom:12px; line-height:1.45; position:relative }
+  .msg.user{ margin-left:auto; background:linear-gradient(90deg,#ffd6eb,#ffe6f2); color:var(--accent-600); box-shadow:0 10px 22px rgba(255,182,193,0.06) }
+  .msg.ai{ margin-right:auto; background:#fff; color:var(--muted); box-shadow:0 8px 20px rgba(255,182,193,0.03) }
+  .msg .ts{ font-size:11px; color:rgba(0,0,0,0.18); margin-top:8px }
+
+  .composer{
+    display:flex; gap:10px; align-items:center; padding:12px; border-radius:12px; background:linear-gradient(180deg,#fff0f7,#fff0f7);
+  }
+  .composer input[type="text"]{ flex:1; padding:12px; border-radius:12px; border:2px solid rgba(255,105,180,0.08); background:#fff; font-size:15px }
+  .composer select{ padding:10px; border-radius:10px; border:2px solid rgba(255,105,180,0.08); background:#fff }
+  .composer button{ padding:10px 14px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-weight:700; cursor:pointer }
+
+  /* small screens: switch to single column with toggle */
+  @media (max-width:900px){
+    .container{ grid-template-columns: 1fr; gap:10px; height: calc(100vh - 64px); padding:10px; }
+    .left{ order:2 } .chat-area{ order:1 }
+    .left{ position:relative }
+    .conv-list{ max-height:200px }
+  }
+
+  /* utility */
+  .muted{ color:var(--muted) }
+  .center{ display:flex; align-items:center; justify-content:center }
+  .small{ font-size:12px; color:var(--muted) }
+  .btn-ghost{ background:transparent; border:2px dashed rgba(255,105,180,0.12); color:var(--accent-600); padding:8px 10px; border-radius:10px; font-weight:700; cursor:pointer }
+  .icon-btn{ background:transparent; border:none; cursor:pointer; font-weight:800; color:var(--muted) }
+  .del-btn{ background:transparent; border:2px solid rgba(255,0,102,0.06); color:#ff2d99; padding:6px 8px; border-radius:8px; cursor:pointer }
+
+</style>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" aria-hidden>
+    <div class="logo-typing" id="logoTyping">Sayanggg Astrid AI 💖</div>
+    <div class="loading-dots" id="initialDots">Loading</div>
+  </div>
+
+  <!-- PIN Modal (blocking) -->
+  <div id="pin-modal" aria-modal="true" role="dialog">
+    <div class="pin-card" role="document">
+      <h2>Masukkan PIN untuk Astrid 💞</h2>
+      <p>Khusus Astrid tercinta — masukkan PIN untuk melanjutkan</p>
+      <input id="pinInput" class="pin-input" type="password" maxlength="4" inputmode="numeric" placeholder="••••" aria-label="PIN">
+      <div style="margin-top:12px">
+        <button class="btn" id="pinSubmit">Masuk</button>
+      </div>
+      <div id="pinError" class="error-msg" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Side menu (slide-in) -->
+  <div id="side-menu" aria-hidden style="display:none">
+    <!-- built dynamically when opened -->
+  </div>
+
+  <!-- App -->
+  <div id="app" style="display:none">
+    <header class="appbar">
+      <div class="hamburger" id="hamburger" title="Menu ☰" aria-label="Menu">
+        <svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16M4 12h16M4 17h16" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <div class="title">Sayanggg Astrid AI 💖</div>
+        <div class="subtitle">Astrid tercinta — obrolanmu aman & tersimpan</div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- LEFT: tabs + conversation list -->
+      <aside class="left">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center">
+            <div style="font-weight:800; color:var(--accent-600)">Percakapan</div>
+            <div class="small muted" id="nowLabel">—</div>
+          </div>
+          <div style="margin-top:10px" class="tabs" role="tablist">
+            <div id="tabNew" class="tab active" role="tab" aria-selected="true">Obrolan Baru</div>
+            <div id="tabOld" class="tab" role="tab" aria-selected="false">Obrolan Lama</div>
+          </div>
+
+          <!-- If Obrolan Baru: show quick info -->
+          <div id="newPanel" style="margin-top:12px">
+            <div class="small muted">Mulai percakapan baru kapan saja. Judul obrolan lama akan otomatis diambil dari pesan pertamamu.</div>
+            <div style="margin-top:10px; display:flex; gap:8px">
+              <button id="startNew" class="btn">🌸 Mulai Obrolan Baru</button>
+              <button id="openHistory" class="btn-ghost">🕰️ Buka Obrolan Lama</button>
+            </div>
+          </div>
+
+          <!-- Obrolan Lama panel -->
+          <div id="oldPanel" style="margin-top:12px; display:none">
+            <div style="display:flex; gap:8px; margin-bottom:8px">
+              <input id="searchHistory" type="text" placeholder="Cari obrolan..." style="flex:1; padding:8px; border-radius:8px; border:2px solid rgba(255,105,180,0.06)">
+              <button id="clearSearch" class="btn-ghost">Clear</button>
+            </div>
+            <div class="conv-list card" id="convList" aria-live="polite">
+              <!-- conversation items -->
+            </div>
+            <div style="margin-top:10px; display:flex; gap:8px">
+              <button id="deleteAll" class="del-btn">Hapus Semua</button>
+              <div style="flex:1"></div>
+              <button id="backToNew" class="btn-ghost">Kembali</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:800; color:var(--accent-600)">Pengaturan Tema</div>
+          <div style="margin-top:10px; display:flex; gap:8px; align-items:center">
+            <input id="themePicker" type="color" value="#ff69b4" title="Pilih warna utama">
+            <button id="resetTheme" class="btn-ghost">Reset</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT: chat area -->
+      <section class="chat-area">
+        <div class="chat-window" id="chatWindow" role="log" aria-live="polite">
+          <div class="empty-note center" id="welcomeNote">
+            <div>
+              <div style="font-weight:800; font-size:18px; color:var(--accent-600)">Hai Astrid 💗</div>
+              <div class="small muted" style="margin-top:6px">Mulai obrolan baru atau buka obrolan lama dari panel kiri.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card composer">
+          <input id="msgInput" type="text" placeholder="Tulis sesuatu untuk Sayanggg Astrid AI..." aria-label="Tulis pesan">
+           <button id="sendBtn">💌 Kirim</button>
+                </div>
+          <select id="modelSelect" aria-label="Pilih model">
+            <option value="deepseek-v3">Deepseek-v3</option>
+            <option value="gpt-4o-mini">GPT-4o-mini</option>
+            <option value="gpt-5-nano">GPT-5-nano</option>
+            <option value="claude">Claude</option>
+            <option value="gemini">Gemini</option>
+          </select>
+      </section>
+    </main>
+  </div>
+
+<script>
+/* -------------------------
+   Constants & state storage
+   -------------------------*/
+const STORAGE_KEY = 'astrid_chat_v2';
+const THEME_KEY = 'astrid_theme_v2';
+const PIN = '1006';
+
+let state = { conversations: [], currentId: null };
+
+/* ------------- Helpers ------------- */
+function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+function now(){ return Date.now(); }
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function load(){ try{ const s = localStorage.getItem(STORAGE_KEY); if(s) state = JSON.parse(s); }catch(e){ console.warn(e) } }
+function saveTheme(c){ localStorage.setItem(THEME_KEY, c); applyTheme(c); }
+function loadTheme(){ return localStorage.getItem(THEME_KEY) || '#ff69b4'; }
+function applyTheme(hex){
+  document.documentElement.style.setProperty('--accent', hex);
+  // darker
+  function darken(h, amt=40){
+    const c = h.replace('#',''); let r=parseInt(c.slice(0,2),16), g=parseInt(c.slice(2,4),16), b=parseInt(c.slice(4,6),16);
+    r=Math.max(0,r-amt); g=Math.max(0,g-amt); b=Math.max(0,b-amt);
+    return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  document.documentElement.style.setProperty('--accent-600', darken(hex,45));
+}
+
+/* ------------- DOM refs ------------- */
+const loadingScreen = document.getElementById('loading-screen');
+const initialDots = document.getElementById('initialDots');
+const logoTyping = document.getElementById('logoTyping');
+const pinModal = document.getElementById('pin-modal');
+const pinInput = document.getElementById('pinInput');
+const pinSubmit = document.getElementById('pinSubmit');
+const pinError = document.getElementById('pinError');
+
+const app = document.getElementById('app');
+const hamburger = document.getElementById('hamburger');
+const sideMenu = document.getElementById('side-menu');
+
+const tabNew = document.getElementById('tabNew');
+const tabOld = document.getElementById('tabOld');
+const newPanel = document.getElementById('newPanel');
+const oldPanel = document.getElementById('oldPanel');
+const startNew = document.getElementById('startNew');
+const openHistory = document.getElementById('openHistory');
+
+const convList = document.getElementById('convList');
+const searchHistory = document.getElementById('searchHistory');
+const clearSearch = document.getElementById('clearSearch');
+const deleteAllBtn = document.getElementById('deleteAll');
+const backToNew = document.getElementById('backToNew');
+
+const convListContainer = document.getElementById('convList');
+const nowLabel = document.getElementById('nowLabel');
+const welcomeNote = document.getElementById('welcomeNote');
+
+const themePicker = document.getElementById('themePicker');
+const resetTheme = document.getElementById('resetTheme');
+
+const chatWindow = document.getElementById('chatWindow');
+const msgInput = document.getElementById('msgInput');
+const modelSelect = document.getElementById('modelSelect');
+const sendBtn = document.getElementById('sendBtn');
+
+const startNewBtn = document.getElementById('startNew');
+const openHistoryBtn = document.getElementById('openHistory');
+
+const searchInput = document.getElementById('searchHistory');
+
+/* ------------- Loading & PIN flow ------------- */
+let initDotTimer;
+function startDots(){
+  let c=0; clearInterval(initDotTimer);
+  initDotTimer = setInterval(()=>{ c=(c+1)%4; initialDots.textContent = 'Loading' + '.'.repeat(c); }, 450);
+}
+function stopDots(){ clearInterval(initDotTimer); initialDots.textContent=''; }
+
+startDots();
+logoTyping.addEventListener('animationend', ()=> { /* don't need to do anything special */ });
+
+window.addEventListener('load', ()=>{
+  setTimeout(()=>{
+    stopDots();
+    loadingScreen.style.display = 'none';
+    pinModal.style.display = 'flex';
+    pinInput.focus();
+  }, 3000);
+});
+
+pinSubmit.addEventListener('click', ()=>{
+  const v = (pinInput.value||'').trim();
+  if(v === PIN){
+    pinError.textContent = '';
+    pinModal.style.display = 'none';
+    app.style.display = 'block';
+    document.body.style.overflow = 'auto';
+    initAppAfterAuth();
+  } else {
+    pinError.textContent = '❌ PIN salah! Khusus Astrid tercinta 🫶🤍';
+    pinInput.value = '';
+    pinInput.focus();
+  }
+});
+pinInput.addEventListener('keyup', (e)=> { if(e.key === 'Enter') pinSubmit.click(); });
+
+/* ------------- App init ------------- */
+function initAppAfterAuth(){
+  applyTheme(loadTheme());
+  themePicker.value = loadTheme();
+  load();
+  if(state.conversations && state.conversations.length>0){
+    state.currentId = state.currentId || state.conversations[0].id;
+  }
+  renderConvList();
+  renderCurrent();
+}
+
+/* ------------- Conversation management ------------- */
+function createConversation() {
+  const id = uid('conv');
+  const conv = { id, createdAt: now(), messages: [] }; // title derived later from first user msg
+  state.conversations.unshift(conv);
+  state.currentId = id;
+  save();
+  renderConvList();
+  renderCurrent();
+  return conv;
+}
+
+function deleteConversation(id){
+  state.conversations = state.conversations.filter(c => c.id !== id);
+  if(state.currentId === id) state.currentId = state.conversations[0]?.id || null;
+  save();
+  renderConvList();
+  renderCurrent();
+}
+
+function deleteAllConversations(){
+  if(!confirm('Hapus semua obrolan? Tindakan ini tidak dapat dibatalkan.')) return;
+  state.conversations = [];
+  state.currentId = null;
+  save();
+  renderConvList();
+  renderCurrent();
+}
+
+function setCurrent(id){
+  state.currentId = id;
+  save();
+  renderCurrent();
+}
+
+function getCurrent(){ return state.conversations.find(c=>c.id===state.currentId) || null; }
+
+function addMessage(role, text){
+  let conv = getCurrent();
+  if(!conv){
+    conv = createConversation();
+  }
+  // If first user message and conv has no user message, set title from this message
+  if(role === 'user'){
+    const hadUser = conv.messages.some(m=>m.role==='user');
+    conv.messages.push({ role, text, time: now() });
+    if(!hadUser){
+      // set title as first user message snippet
+      conv.title = text.slice(0,80);
+    }
+  } else {
+    conv.messages.push({ role, text, time: now() });
+  }
+  save();
+  renderConvList();
+  renderCurrent();
+}
+
+/* ------------- Renderers ------------- */
+function renderConvList(filter=''){
+  convList.innerHTML = '';
+  const items = state.conversations.filter(c=>{
+    if(!filter) return true;
+    const f = filter.toLowerCase();
+    return (c.title && c.title.toLowerCase().includes(f)) || c.messages.some(m=>m.text.toLowerCase().includes(f));
+  });
+  if(items.length === 0){
+    convList.innerHTML = `<div class="empty-note">Belum ada obrolan lama. Mulai obrolan baru yuk 💌</div>`;
+    return;
+  }
+  items.forEach(c=>{
+    const title = c.title || (c.messages.find(m=>m.role==='user')?.text?.slice(0,60) || 'Obrolan tanpa judul');
+    const firstTime = new Date(c.createdAt).toLocaleString();
+    const lastMsg = c.messages[c.messages.length-1];
+    const lastSnippet = lastMsg ? (lastMsg.text.slice(0,80) + (lastMsg.text.length>80 ? '...' : '')) : 'Belum ada pesan';
+    const el = document.createElement('div');
+    el.className = 'conv-item';
+    el.innerHTML = `<div style="flex:1">
+                      <div class="conv-title">${escapeHtml(title)}</div>
+                      <div class="meta">${escapeHtml(lastSnippet)}</div>
+                      <div class="small muted">${escapeHtml(firstTime)}</div>
+                    </div>
+                    <div class="conv-actions">
+                      <button title="Buka obrolan" class="btn-ghost open-btn">Buka</button>
+                      <button title="Hapus obrolan" class="del-btn del-btn-item">Hapus</button>
+                    </div>`;
+    el.querySelector('.open-btn').addEventListener('click', ()=> {
+      setCurrent(c.id);
+      // ensure tab switches to Obrolan Baru view for chat area
+      tabNew.classList.add('active'); tabOld.classList.remove('active');
+      newPanel.style.display = 'block'; oldPanel.style.display = 'none';
+      // on small screens, scroll to chat area
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    el.querySelector('.del-btn-item').addEventListener('click', ()=> {
+      if(confirm('Hapus obrolan ini?')) deleteConversation(c.id);
+    });
+    convList.appendChild(el);
+  });
+}
+
+function renderCurrent(){
+  // update now label
+  nowLabel.textContent = new Date().toLocaleString();
+  // render chat window for current conversation
+  const convo = getCurrent();
+  chatWindow.innerHTML = '';
+  if(!convo){
+    welcomeNote.style.display = 'block';
+    return;
+  }
+  welcomeNote.style.display = 'none';
+  convo.messages.forEach(m=>{
+    const div = document.createElement('div');
+    div.className = 'msg ' + (m.role==='user' ? 'user' : 'ai');
+    const who = m.role==='user' ? 'Kamu' : 'Sayanggg Astrid AI';
+    div.innerHTML = `<div style="font-size:12px; color:var(--muted); margin-bottom:6px">${escapeHtml(who)}</div>
+                     <div style="font-size:15px">${escapeHtml(m.text)}</div>
+                     <div class="ts">${new Date(m.time).toLocaleTimeString()}</div>`;
+    chatWindow.appendChild(div);
+  });
+  chatWindow.scrollTop = chatWindow.scrollHeight + 200;
+}
+
+/* ------------- UI & Events ------------- */
+tabNew.addEventListener('click', ()=> {
+  tabNew.classList.add('active'); tabOld.classList.remove('active');
+  newPanel.style.display = 'block'; oldPanel.style.display = 'none';
+});
+tabOld.addEventListener('click', ()=> {
+  tabOld.classList.add('active'); tabNew.classList.remove('active');
+  newPanel.style.display = 'none'; oldPanel.style.display = 'block';
+  renderConvList();
+});
+
+startNewBtn.addEventListener('click', ()=> {
+  createConversation();
+  tabNew.click();
+  msgInput.focus();
+});
+
+openHistoryBtn.addEventListener('click', ()=> {
+  tabOld.click();
+});
+
+searchInput.addEventListener('input', (e)=> renderConvList(e.target.value));
+clearSearch.addEventListener('click', ()=> { searchInput.value=''; renderConvList(''); });
+
+deleteAllBtn.addEventListener('click', ()=> deleteAllConversations());
+backToNew.addEventListener('click', ()=> tabNew.click());
+
+hamburger.addEventListener('click', ()=> {
+  // build side menu content for mobile (simple)
+  if(sideMenu.style.display === 'block'){
+    sideMenu.style.display = 'none';
+    return;
+  }
+  sideMenu.innerHTML = '';
+  const wrapper = document.createElement('div');
+  wrapper.style.padding = '18px';
+  wrapper.innerHTML = `
+    <div style="font-weight:800; color:var(--accent-600); margin-bottom:8px">Sayanggg Astrid</div>
+    <div style="margin-bottom:12px" class="small muted">Menu</div>
+    <div style="display:flex; flex-direction:column; gap:8px">
+      <button id="m_new" class="btn">🌸 Obrolan Baru</button>
+      <button id="m_history" class="btn-ghost">🕰️ Obrolan Lama</button>
+      <div style="margin-top:10px">
+        <div style="font-weight:700; color:var(--accent-600)">Tema</div>
+        <div style="margin-top:8px; display:flex; gap:8px"><input id="m_theme" type="color" value="${loadTheme()}"><button id="m_reset" class="btn-ghost">Reset</button></div>
+      </div>
+      <div style="margin-top:14px; display:flex; gap:8px"><button id="m_close" class="btn-ghost">Tutup</button></div>
+    </div>`;
+  sideMenu.appendChild(wrapper);
+  sideMenu.style.display = 'block';
+  // wire mobile menu buttons
+  document.getElementById('m_close').addEventListener('click', ()=> sideMenu.style.display='none');
+  document.getElementById('m_new').addEventListener('click', ()=> { createConversation(); sideMenu.style.display='none'; tabNew.click(); });
+  document.getElementById('m_history').addEventListener('click', ()=> { sideMenu.style.display='none'; tabOld.click(); });
+  document.getElementById('m_theme').addEventListener('input', (e)=> { saveTheme(e.target.value); document.getElementById('themePicker').value = e.target.value; });
+  document.getElementById('m_reset').addEventListener('click', ()=> { saveTheme('#ff69b4'); document.getElementById('m_theme').value = '#ff69b4'; document.getElementById('themePicker').value = '#ff69b4'; });
+});
+
+/* theme picker */
+themePicker.addEventListener('input', (e)=> saveTheme(e.target.value));
+resetTheme.addEventListener('click', ()=> { themePicker.value = '#ff69b4'; saveTheme('#ff69b4'); });
+
+/* send message */
+sendBtn.addEventListener('click', sendMessage);
+msgInput.addEventListener('keyup', (e)=> { if(e.key === 'Enter') sendMessage(); });
+
+async function sendMessage(){
+  const text = (msgInput.value||'').trim();
+  const model = modelSelect.value;
+  if(!text) return;
+  // ensure there's a current conversation (for first user message, title will be set)
+  if(!getCurrent()) createConversation();
+  // add user message (and set title if first)
+  addMessage('user', text);
+  msgInput.value = '';
+  // show temporary typing bubble
+  addMessage('ai', 'Sedang mengetik...');
+  // call API
+  try{
+    const url = `https://api.zenzxz.my.id/api/ai/chatai?query=${encodeURIComponent(text)}&model=${encodeURIComponent(model)}`;
+    const res = await fetch(url);
+    const json = await res.json();
+    // remove last 'typing' ai bubble
+    const conv = getCurrent();
+    if(conv){
+      // remove last ai typing (we added)
+      const idx = conv.messages.findIndex(m=>m.role==='ai' && m.text === 'Sedang mengetik...');
+      if(idx !== -1) conv.messages.splice(idx,1);
+      const answer = (json && json.data && json.data.answer) ? json.data.answer : (json.answer || 'Maaf, Sayanggg Astrid AI belum bisa menjawab sekarang.');
+      conv.messages.push({ role:'ai', text: answer, time: now() });
+      save();
+      renderCurrent();
+      renderConvList();
+    }
+  }catch(err){
+    console.error(err);
+    const conv = getCurrent();
+    if(conv){
+      const idx = conv.messages.findIndex(m=>m.role==='ai' && m.text === 'Sedang mengetik...');
+      if(idx !== -1) conv.messages.splice(idx,1);
+      conv.messages.push({ role:'ai', text:'Ups! Terjadi kesalahan menghubungi server. Coba lagi ya sayang 💞', time: now() });
+      save(); renderCurrent(); renderConvList();
+    }
+  }
+}
+
+/* ------------- utilities ------------- */
+function escapeHtml(str){
+  if(!str) return '';
+  return String(str).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; });
+}
+
+/* initialize theme & render conv list on load (but app appears after PIN) */
+(function init(){
+  applyTheme(loadTheme());
+  themePicker.value = loadTheme();
+  load();
+  if(state.conversations && state.conversations.length>0){
+    state.currentId = state.currentId || state.conversations[0].id;
+  }
+  // pre-render conv list for when user opens history
+  renderConvList();
+})();
+
+</script>
+</body>
+</html>
